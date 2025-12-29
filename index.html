@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>森宇建設 - 北海道五日尊榮之旅 (VIP登入)</title>
+    <title>森宇建設 - 北海道五日尊榮之旅 (VIP專區)</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
     
     <style>
         :root {
-            --primary: #0056b3;
-            --accent: #ff6b6b;
+            --primary: #1e3c72; /* 森宇深藍/星宇藍 */
+            --accent: #ff6b6b;  /* 熱情紅/螃蟹 */
             --bg: #f4f9ff;
             --text: #333;
             --hover-color: #e3f2fd;
@@ -22,7 +22,7 @@
             background-color: var(--bg);
             color: var(--text);
             line-height: 1.6;
-            overflow-x: hidden; /* 防止登入前滾動 */
+            overflow-x: hidden;
         }
 
         /* --- 登入遮罩樣式 --- */
@@ -33,7 +33,7 @@
             width: 100%;
             height: 100%;
             background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
-            z-index: 9999; /* 確保在最上層 */
+            z-index: 9999;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -51,103 +51,82 @@
             width: 320px;
         }
 
-        .login-box h2 {
-            margin-top: 0;
-            color: var(--primary);
-        }
-
-        .login-box p {
-            color: #666;
-            font-size: 0.9rem;
-            margin-bottom: 20px;
-        }
-
+        .login-box h2 { margin-top: 0; color: var(--primary); }
+        .login-box p { color: #666; font-size: 0.9rem; margin-bottom: 20px; }
+        
         .login-input {
-            width: 100%;
-            padding: 12px;
-            margin-bottom: 15px;
-            border: 2px solid #ddd;
-            border-radius: 8px;
-            box-sizing: border-box;
-            font-size: 1rem;
-            text-align: center;
-            letter-spacing: 2px;
+            width: 100%; padding: 12px; margin-bottom: 15px;
+            border: 2px solid #ddd; border-radius: 8px;
+            box-sizing: border-box; font-size: 1rem; text-align: center; letter-spacing: 2px;
         }
-
-        .login-input:focus {
-            border-color: var(--primary);
-            outline: none;
-        }
+        .login-input:focus { border-color: var(--primary); outline: none; }
 
         .login-btn {
-            background-color: var(--accent);
-            color: white;
-            border: none;
-            padding: 12px 30px;
-            border-radius: 25px;
-            font-size: 1rem;
-            font-weight: bold;
-            cursor: pointer;
-            transition: transform 0.2s;
-            width: 100%;
+            background-color: var(--accent); color: white; border: none;
+            padding: 12px 30px; border-radius: 25px; font-size: 1rem; font-weight: bold;
+            cursor: pointer; transition: transform 0.2s; width: 100%;
         }
-
-        .login-btn:hover {
-            transform: scale(1.05);
-            background-color: #ff5252;
-        }
+        .login-btn:hover { transform: scale(1.05); background-color: #ff5252; }
         /* ------------------- */
 
-        /* Header */
+        /* Header 設計調整 */
         header {
-            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
-            color: white;
+            background: #ffffff; /* 改為白色背景以凸顯Logo */
+            color: #333;
             text-align: center;
             padding: 2rem 1rem;
+            border-bottom: 5px solid var(--primary); /* 底部保留品牌藍條 */
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
         }
 
-        header h1 { margin: 0; font-size: 2rem; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
-        header p { margin-top: 10px; opacity: 0.9; }
+        .logo-container {
+            margin-bottom: 1rem;
+        }
+
+        .company-logo {
+            max-width: 250px; /* 控制Logo大小 */
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        header h1 { 
+            margin: 0; 
+            font-size: 2rem; 
+            color: var(--primary); /* 標題使用品牌藍 */
+            font-weight: 800;
+        }
+        
+        header p { 
+            margin-top: 10px; 
+            color: #666;
+            font-weight: 500;
+        }
 
         .flight-badge {
             display: inline-block;
             background: var(--accent);
+            color: white;
             padding: 5px 15px;
             border-radius: 20px;
             font-size: 0.9rem;
             margin-top: 10px;
             font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
         }
 
         .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
 
         /* Map Section */
         .map-section {
-            background: white;
-            padding: 10px;
-            border-radius: 15px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-            margin-bottom: 30px;
-            position: sticky;
-            top: 10px;
-            z-index: 1000;
+            background: white; padding: 10px; border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-bottom: 30px;
+            position: sticky; top: 10px; z-index: 1000; border: 1px solid #eee;
         }
+        #map { height: 400px; width: 100%; border-radius: 10px; z-index: 1; }
+        .map-instruction { text-align: center; font-size: 0.9rem; color: #666; margin-top: 8px; }
 
-        #map {
-            height: 400px;
-            width: 100%;
-            border-radius: 10px;
-            z-index: 1;
-        }
-
-        .map-instruction {
-            text-align: center;
-            font-size: 0.9rem;
-            color: #666;
-            margin-top: 8px;
-        }
-
-        /* Timeline & Interaction */
+        /* Timeline */
         .timeline { position: relative; max-width: 1200px; margin: 0 auto; margin-top: 20px;}
         .timeline::after {
             content: ''; position: absolute; width: 6px;
@@ -158,13 +137,11 @@
             padding: 10px 40px; position: relative;
             background-color: inherit; width: 50%; box-sizing: border-box;
         }
-
         .day-card::after {
             content: ''; position: absolute; width: 25px; height: 25px;
             right: -17px; background-color: white; border: 4px solid var(--accent);
             top: 15px; border-radius: 50%; z-index: 1;
         }
-
         .left { left: 0; }
         .right { left: 50%; }
         .left::before {
@@ -182,13 +159,12 @@
             border-radius: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
             transition: transform 0.3s;
         }
-
+        
         .day-title {
             color: var(--primary); font-weight: bold; font-size: 1.2rem;
             margin-bottom: 10px; border-bottom: 2px solid #eee; padding-bottom: 10px;
             display: flex; justify-content: space-between;
         }
-        
         .day-badge { background-color: var(--primary); color: white; padding: 2px 10px; border-radius: 10px; font-size: 0.8rem; }
 
         .location-btn {
@@ -202,7 +178,6 @@
             padding: 4px 8px; border-radius: 4px; font-size: 0.85rem;
             margin-right: 5px; margin-bottom: 5px; cursor: pointer; transition: background 0.2s;
         }
-        
         .highlight-tags span:hover { background-color: #cbd5e0; color: #000; }
 
         .route { font-weight: bold; color: #555; margin: 10px 0; font-size: 0.95rem; }
@@ -215,6 +190,7 @@
             .left::after, .right::after { left: 15px; }
             .right { left: 0%; }
             #map { height: 300px; }
+            header h1 { font-size: 1.5rem; }
         }
         
         footer { text-align: center; padding: 20px; background-color: #333; color: white; margin-top: 40px; font-size: 0.9rem; }
@@ -226,15 +202,20 @@
 
 <div id="login-overlay">
     <div class="login-box">
-        <h2>🔒 訪客登入</h2>
-        <p>提示：出發日期 4 碼</p>
-        <input type="password" id="passwordInput" class="login-input" placeholder="請輸入密碼">
-        <button onclick="checkPassword()" class="login-btn">進入網頁</button>
+        <h2 style="margin-bottom: 5px;">森宇建設</h2>
+        <p style="margin-top: 0; font-size: 0.8rem; letter-spacing: 1px;">SENYU CONSTRUCTION</p>
+        <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
+        <p>🔒 請輸入專案密碼<br>(提示：出發日期 4 碼)</p>
+        <input type="password" id="passwordInput" class="login-input" placeholder="例如：0101">
+        <button onclick="checkPassword()" class="login-btn">進入行程</button>
     </div>
 </div>
 
 <header>
-    <h1>🇯🇵 森宇建設 - 北海道五日遊</h1>
+    <div class="logo-container">
+        <img src="image_3808de.png" alt="森宇建設 Logo" class="company-logo">
+    </div>
+    <h1>🇯🇵 北海道五日尊榮之旅</h1>
     <p>2026年3月26日 出發 | OpenStreetMap 互動行程表</p>
     <div class="flight-badge">✈️ 星宇航空 JX850/JX851</div>
 </header>
@@ -380,31 +361,22 @@
         const input = document.getElementById('passwordInput').value;
         const overlay = document.getElementById('login-overlay');
         
-        // 密碼設定為 0326
         if(input === '0326') {
-            overlay.style.opacity = '0'; // 淡出效果
-            setTimeout(() => {
-                overlay.style.display = 'none'; // 移除元素
-            }, 500);
+            overlay.style.opacity = '0';
+            setTimeout(() => { overlay.style.display = 'none'; }, 500);
         } else {
-            alert('❌ 密碼錯誤，請重新輸入\n提示：出發日期 4 碼');
-            document.getElementById('passwordInput').value = ''; // 清空輸入框
+            alert('❌ 密碼錯誤，請輸入出發日期 (0326)');
+            document.getElementById('passwordInput').value = '';
         }
     }
-
-    // 支援按下 Enter 鍵送出
     document.getElementById('passwordInput').addEventListener('keypress', function (e) {
-        if (e.key === 'Enter') {
-            checkPassword();
-        }
+        if (e.key === 'Enter') checkPassword();
     });
-    // -------------------
 
     // --- 地圖邏輯 ---
     var map = L.map('map').setView([42.8, 141.0], 8);
-
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
     const locations = [
