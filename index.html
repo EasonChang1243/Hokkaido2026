@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>森宇建設 - 北海道五日尊榮之旅 (VIP登入)</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <style>
+        :root {
+            --primary: #0056b3;
+            --accent: #ff6b6b;
+            --bg: #f4f9ff;
+            --text: #333;
+            --hover-color: #e3f2fd;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Heiti TC', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden; /* 防止登入前滾動 */
+        }
+
+        /* --- 登入遮罩樣式 --- */
+        #login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            z-index: 9999; /* 確保在最上層 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            transition: opacity 0.5s ease-out;
+        }
+
+        .login-box {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 15px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 90%;
+            width: 320px;
+        }
+
+        .login-box h2 {
+            margin-top: 0;
+            color: var(--primary);
+        }
+
+        .login-box p {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 1rem;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        .login-input:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        .login-btn {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+            width: 100%;
+        }
+
+        .login-btn:hover {
+            transform: scale(1.05);
+            background-color: #ff5252;
+        }
+        /* ------------------- */
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            text-align: center;
+            padding: 2rem 1rem;
+        }
+
+        header h1 { margin: 0; font-size: 2rem; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        header p { margin-top: 10px; opacity: 0.9; }
+
+        .flight-badge {
+            display: inline-block;
+            background: var(--accent);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+
+        /* Map Section */
+        .map-section {
+            background: white;
+            padding: 10px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            position: sticky;
+            top: 10px;
+            z-index: 1000;
+        }
+
+        #map {
+            height: 400px;
+            width: 100%;
+            border-radius: 10px;
+            z-index: 1;
+        }
+
+        .map-instruction {
+            text-align: center;
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 8px;
+        }
+
+        /* Timeline & Interaction */
+        .timeline { position: relative; max-width: 1200px; margin: 0 auto; margin-top: 20px;}
+        .timeline::after {
+            content: ''; position: absolute; width: 6px;
+            background-color: #ddd; top: 0; bottom: 0; left: 50%; margin-left: -3px;
+        }
+
+        .day-card {
+            padding: 10px 40px; position: relative;
+            background-color: inherit; width: 50%; box-sizing: border-box;
+        }
+
+        .day-card::after {
+            content: ''; position: absolute; width: 25px; height: 25px;
+            right: -17px; background-color: white; border: 4px solid var(--accent);
+            top: 15px; border-radius: 50%; z-index: 1;
+        }
+
+        .left { left: 0; }
+        .right { left: 50%; }
+        .left::before {
+            content: " "; height: 0; position: absolute; top: 22px; width: 0; z-index: 1; right: 30px;
+            border: medium solid white; border-width: 10px 0 10px 10px; border-color: transparent transparent transparent white;
+        }
+        .right::before {
+            content: " "; height: 0; position: absolute; top: 22px; width: 0; z-index: 1; left: 30px;
+            border: medium solid white; border-width: 10px 10px 10px 0; border-color: transparent white transparent transparent;
+        }
+        .right::after { left: -16px; }
+
+        .content {
+            padding: 20px 30px; background-color: white; position: relative;
+            border-radius: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+
+        .day-title {
+            color: var(--primary); font-weight: bold; font-size: 1.2rem;
+            margin-bottom: 10px; border-bottom: 2px solid #eee; padding-bottom: 10px;
+            display: flex; justify-content: space-between;
+        }
+        
+        .day-badge { background-color: var(--primary); color: white; padding: 2px 10px; border-radius: 10px; font-size: 0.8rem; }
+
+        .location-btn {
+            cursor: pointer; color: var(--primary); font-weight: bold;
+            border-bottom: 1px dashed var(--primary); transition: all 0.2s;
+        }
+        .location-btn:hover { background-color: var(--hover-color); color: #000; }
+
+        .highlight-tags span {
+            display: inline-block; background-color: #edf2f7; color: #4a5568;
+            padding: 4px 8px; border-radius: 4px; font-size: 0.85rem;
+            margin-right: 5px; margin-bottom: 5px; cursor: pointer; transition: background 0.2s;
+        }
+        
+        .highlight-tags span:hover { background-color: #cbd5e0; color: #000; }
+
+        .route { font-weight: bold; color: #555; margin: 10px 0; font-size: 0.95rem; }
+        .food-hotel { background-color: #fff8f0; padding: 10px; border-radius: 5px; font-size: 0.9rem; border-left: 3px solid var(--accent); margin-top: 10px; }
+
+        @media screen and (max-width: 768px) {
+            .timeline::after { left: 31px; }
+            .day-card { width: 100%; padding-left: 70px; padding-right: 25px; }
+            .day-card::before { left: 60px; border-width: 10px 10px 10px 0; border-color: transparent white transparent transparent; }
+            .left::after, .right::after { left: 15px; }
+            .right { left: 0%; }
+            #map { height: 300px; }
+        }
+        
+        footer { text-align: center; padding: 20px; background-color: #333; color: white; margin-top: 40px; font-size: 0.9rem; }
+    </style>
+    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+</head>
+<body>
+
+<div id="login-overlay">
+    <div class="login-box">
+        <h2>🔒 訪客登入</h2>
+        <p>提示：出發日期 4 碼</p>
+        <input type="password" id="passwordInput" class="login-input" placeholder="請輸入密碼">
+        <button onclick="checkPassword()" class="login-btn">進入網頁</button>
+    </div>
+</div>
+
+<header>
+    <h1>🇯🇵 森宇建設 - 北海道五日遊</h1>
+    <p>2026年3月26日 出發 | OpenStreetMap 互動行程表</p>
+    <div class="flight-badge">✈️ 星宇航空 JX850/JX851</div>
+</header>
+
+<div class="container">
+    
+    <div class="map-section">
+        <div id="map"></div>
+        <div class="map-instruction">👆 點擊下方行程中的「景點名稱」或「標籤」，地圖將自動定位</div>
+    </div>
+
+    <div class="timeline">
+        
+        <div class="day-card left">
+            <div class="content">
+                <div class="day-title">Day 1 初抵北國 <span class="day-badge">3/26</span></div>
+                <div class="highlight-tags">
+                    <span onclick="zoomTo(42.793, 141.693, '新千歲機場')">✈️ 機場</span>
+                    <span onclick="zoomTo(42.768, 141.368, '支笏湖')">🏔️ 支笏湖</span>
+                    <span onclick="zoomTo(42.497, 141.147, '登別馬可波羅飯店')">🏨 登別住宿</span>
+                </div>
+                <div class="route">
+                    台北 → <span class="location-btn" onclick="zoomTo(42.793, 141.693, '新千歲機場')">千歲空港</span> → 
+                    <span class="location-btn" onclick="zoomTo(42.768, 141.368, '支笏湖')">支笏湖</span> → 飯店
+                </div>
+                <div class="details">
+                    <p>直飛北海道，前往日本第二深不凍湖<span class="location-btn" onclick="zoomTo(42.768, 141.368, '支笏湖')">支笏湖</span>，欣賞清澈湖水。</p>
+                </div>
+                <div class="food-hotel">
+                    <div>🍱 晚: 飯店海鮮百匯自助餐</div>
+                    <div>🏨 宿: 登別馬可波羅 或同級</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="day-card right">
+            <div class="content">
+                <div class="day-title">Day 2 函館夜景 <span class="day-badge">3/27</span></div>
+                <div class="highlight-tags">
+                    <span onclick="zoomTo(42.502, 141.149, '登別地獄谷')">👹 地獄谷</span>
+                    <span onclick="zoomTo(42.457, 141.176, '尼克斯海洋公園')">🐧 尼克斯海洋公園</span>
+                    <span onclick="zoomTo(41.766, 140.716, '金森紅磚倉庫')">🧱 金森倉庫</span>
+                    <span onclick="zoomTo(41.760, 140.704, '函館山夜景')">🌃 函館山夜景</span>
+                </div>
+                <div class="route">
+                    <span class="location-btn" onclick="zoomTo(42.502, 141.149, '登別地獄谷')">地獄谷</span> → 
+                    <span class="location-btn" onclick="zoomTo(42.457, 141.176, '尼克斯海洋公園')">尼克斯</span> → 
+                    <span class="location-btn" onclick="zoomTo(41.766, 140.716, '金森紅磚倉庫')">金森倉庫</span> → 
+                    <span class="location-btn" onclick="zoomTo(41.760, 140.704, '函館山夜景')">函館山</span>
+                </div>
+                <div class="details">
+                    <p>欣賞地熱奇景與企鵝遊行。傍晚造訪異國風倉庫群，晚上搭纜車賞米其林三星夜景。</p>
+                </div>
+                <div class="food-hotel">
+                    <div>🍱 晚: 飯店自助餐(螃蟹+啤酒喝到飽)</div>
+                    <div>🏨 宿: Imagine Hotel & Resort 或同級</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="day-card left">
+            <div class="content">
+                <div class="day-title">Day 3 雪上奔馳 <span class="day-badge">3/28</span></div>
+                <div class="highlight-tags">
+                    <span onclick="zoomTo(41.772, 140.725, '函館朝市')">🦀 函館朝市</span>
+                    <span onclick="zoomTo(41.796, 140.756, '五稜郭公園')">⭐ 五稜郭</span>
+                    <span onclick="zoomTo(41.977, 140.672, '大沼國定公園')">❄️ 大沼公園</span>
+                    <span onclick="zoomTo(42.539, 140.860, '昭和新山熊牧場')">🐻 熊牧場</span>
+                    <span onclick="zoomTo(42.559, 140.824, '洞爺湖太陽宮殿')">♨️ 洞爺湖住宿</span>
+                </div>
+                <div class="route">
+                    <span class="location-btn" onclick="zoomTo(41.772, 140.725, '函館朝市')">朝市</span> → 
+                    <span class="location-btn" onclick="zoomTo(41.796, 140.756, '五稜郭公園')">五稜郭</span> → 
+                    <span class="location-btn" onclick="zoomTo(41.977, 140.672, '大沼國定公園')">大沼公園(雪上活動)</span> → 
+                    <span class="location-btn" onclick="zoomTo(42.539, 140.860, '昭和新山熊牧場')">熊牧場</span>
+                </div>
+                <div class="details">
+                    <p>體驗海鮮朝市活力與星型古堡。下午在雪地玩香蕉船/摩托車，夜宿洞爺湖畔。</p>
+                </div>
+                <div class="food-hotel">
+                    <div>🍱 晚: 飯店海鮮百匯</div>
+                    <div>🏨 宿: 洞爺湖太陽宮殿 或同級</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="day-card right">
+            <div class="content">
+                <div class="day-title">Day 4 浪漫小樽 <span class="day-badge">3/29</span></div>
+                <div class="highlight-tags">
+                    <span onclick="zoomTo(42.863, 140.868, '京極名水公園')">💧 羊蹄山名水</span>
+                    <span onclick="zoomTo(43.199, 141.002, '小樽運河')">🚣 小樽運河</span>
+                    <span onclick="zoomTo(43.191, 141.007, '小樽音樂盒堂')">🎷 音樂盒館</span>
+                    <span onclick="zoomTo(43.060, 141.354, '札幌大通公園')">🗼 大通公園</span>
+                    <span onclick="zoomTo(43.056, 141.352, '狸小路商店街')">🛍️ 狸小路</span>
+                </div>
+                <div class="route">
+                    <span class="location-btn" onclick="zoomTo(42.863, 140.868, '京極名水公園')">名水公園</span> → 
+                    <span class="location-btn" onclick="zoomTo(43.199, 141.002, '小樽運河')">小樽</span> → 
+                    <span class="location-btn" onclick="zoomTo(43.060, 141.354, '札幌大通公園')">札幌市區</span>
+                </div>
+                <div class="details">
+                    <p>品嚐名水，漫步小樽浪漫運河。晚上在札幌最熱鬧的狸小路自由逛街。</p>
+                </div>
+                <div class="food-hotel">
+                    <div>🍱 晚: 敬請自理(方便逛街)</div>
+                    <div>🏨 宿: IBIS 札幌飯店 或同級</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="day-card left">
+            <div class="content">
+                <div class="day-title">Day 5 滿載而歸 <span class="day-badge">3/30</span></div>
+                <div class="highlight-tags">
+                    <span onclick="zoomTo(43.054, 141.307, '北海道神宮')">⛩️ 北海道神宮</span>
+                    <span onclick="zoomTo(42.969, 141.468, '三井 Outlet Park')">🛍️ Outlet</span>
+                    <span onclick="zoomTo(42.793, 141.693, '新千歲機場')">✈️ 新千歲機場</span>
+                </div>
+                <div class="route">
+                    <span class="location-btn" onclick="zoomTo(43.054, 141.307, '北海道神宮')">北海道神宮</span> → 
+                    <span class="location-btn" onclick="zoomTo(42.969, 141.468, '三井 Outlet Park')">Outlet</span> → 機場
+                </div>
+                <div class="details">
+                    <p>參拜神宮祈求平安，最後在 Outlet 享受購物樂趣，搭機返回溫暖的家。</p>
+                </div>
+                <div class="food-hotel">
+                    <div>👋 珍重再見</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<footer>
+    <p>© 2026 森宇建設專案 | 承辦: 世興旅行社 / 新魅力旅遊</p>
+</footer>
+
+<script>
+    // --- 密碼檢查邏輯 ---
+    function checkPassword() {
+        const input = document.getElementById('passwordInput').value;
+        const overlay = document.getElementById('login-overlay');
+        
+        // 密碼設定為 0326
+        if(input === '0326') {
+            overlay.style.opacity = '0'; // 淡出效果
+            setTimeout(() => {
+                overlay.style.display = 'none'; // 移除元素
+            }, 500);
+        } else {
+            alert('❌ 密碼錯誤，請重新輸入\n提示：出發日期 4 碼');
+            document.getElementById('passwordInput').value = ''; // 清空輸入框
+        }
+    }
+
+    // 支援按下 Enter 鍵送出
+    document.getElementById('passwordInput').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+            checkPassword();
+        }
+    });
+    // -------------------
+
+    // --- 地圖邏輯 ---
+    var map = L.map('map').setView([42.8, 141.0], 8);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    const locations = [
+        {lat: 42.793, lng: 141.693, title: '新千歲機場', day: 1},
+        {lat: 42.768, lng: 141.368, title: '支笏湖', day: 1},
+        {lat: 42.497, lng: 141.147, title: '登別馬可波羅飯店', day: 1},
+        {lat: 42.502, lng: 141.149, title: '登別地獄谷', day: 2},
+        {lat: 42.457, lng: 141.176, title: '尼克斯海洋公園', day: 2},
+        {lat: 41.766, lng: 140.716, title: '金森紅磚倉庫', day: 2},
+        {lat: 41.760, lng: 140.704, title: '函館山夜景', day: 2},
+        {lat: 41.772, lng: 140.725, title: '函館朝市', day: 3},
+        {lat: 41.796, lng: 140.756, title: '五稜郭公園', day: 3},
+        {lat: 41.977, lng: 140.672, title: '大沼國定公園', day: 3},
+        {lat: 42.539, lng: 140.860, title: '昭和新山熊牧場', day: 3},
+        {lat: 42.559, lng: 140.824, title: '洞爺湖太陽宮殿', day: 3},
+        {lat: 42.863, lng: 140.868, title: '京極名水公園', day: 4},
+        {lat: 43.199, lng: 141.002, title: '小樽運河', day: 4},
+        {lat: 43.191, lng: 141.007, title: '小樽音樂盒堂', day: 4},
+        {lat: 43.060, lng: 141.354, title: '札幌大通公園', day: 4},
+        {lat: 43.056, lng: 141.352, title: '狸小路商店街', day: 4},
+        {lat: 43.054, lng: 141.307, title: '北海道神宮', day: 5},
+        {lat: 42.969, lng: 141.468, title: '三井 Outlet Park', day: 5}
+    ];
+
+    var markers = {};
+    locations.forEach(loc => {
+        var marker = L.marker([loc.lat, loc.lng]).addTo(map)
+            .bindPopup(`<b>Day ${loc.day}</b><br>${loc.title}`);
+        markers[loc.title] = marker;
+    });
+
+    window.zoomTo = function(lat, lng, title) {
+        map.flyTo([lat, lng], 14, { duration: 1.5 });
+        if(markers[title]) {
+            setTimeout(() => { markers[title].openPopup(); }, 1500);
+        } else {
+            L.popup().setLatLng([lat, lng]).setContent(title).openOn(map);
+        }
+    };
+</script>
+
+</body>
+</html>
